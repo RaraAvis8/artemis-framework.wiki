@@ -1,14 +1,14 @@
-# Introduction #
+# Introduction
 
 Artemis is one of the first proper implementation based on the Entity System concept described by Adam Martin in a blog series. The intention with Artemis was to experiment and showcase the Entity System approach in games.
 
 By itself Artemis isn't heavyweight, it's a small library, but it's primarily a doorway to a better and more productive design. Hopefully this manual, although incomplete, can explain these design aspects and get you started.
 
-# Internals and small history #
+# Internals and small history
 
-The goals of Artemis were to create a small framework that was easy to learn, to use, and without sacrificing performance, as other Entity System implementations have done by using badly chosen datastructures internally, such as HashMap.
+The goals of Artemis were to create a small framework that was easy to learn, to use, and without sacrificing performance, as other Entity System implementations have done by using badly chosen data structures internally, such as `HashMap`.
 
-Other entity/component concepts stored all the components inside each of the entity, but the Entity System concept revolves around the entity being a mere identifier which meant we couldn't simply store the components there, but storing them elsewhere and having to look them up meant performance issues. The performance issues stem from trying to process a list of entities based on their aspects, and having to look up for each entity their components in some HashMap.
+Other entity/component concepts stored all the components inside each of the entity, but the Entity System concept revolves around the entity being a mere identifier which meant we couldn't simply store the components there, but storing them elsewhere and having to look them up meant performance issues. The performance issues stem from trying to process a list of entities based on their aspects, and having to look up for each entity their components in some `HashMap`.
 
 We then got an inspiration from Ted Brown who had implemented a simpler Entity System in Processing, but didn't have the same capabilities as Adam Martin discussed, as his systems only processed a single type of component. But he used an interesting way of looking up the components for each of the entity, he used the entity identifier as an index into an array of components of same type, meaning he managed to retrieve the component without a decrease in performance.
 
@@ -26,35 +26,37 @@ The World instance is an easily accessible context to manage all your entities, 
 
 # Entity
 
-The most pure approach to Entity Systems would simply have Entity as an integer or some sort of unique identifier, which components would refer to as it's owner thus binding them together, very similar as in RDBMS. In Artemis we decided to create the class Entity and add some helper methods and fields in it.
-Entity contains several methods, such as for adding or removing components, and for adding or deleting the entity itself from the world.
+The most pure approach to Entity Systems would simply have Entity as an integer or some sort of unique identifier, which components would refer to as it's owner thus binding them together, very similar as in RDBMS. In Artemis we decided to create the class `Entity` and add some helper methods and fields in it.
 
-It also contains an UUID (Universally Unique Identifier) instance, as well as the more important id that is used as an index for the components internally. If an entity is deleted from the world its id will be reused for future created entities.
+`Entity` contains several methods, such as for adding or removing components, and for adding or deleting the entity itself from the world.
+
+It also contains an `UUID` (Universally Unique Identifier) instance, as well as the more important id that is used as an index for the components internally. If an entity is deleted from the world its id will be reused for future created entities.
 
 You do not extend the `Entity` class, it is sealed as final to prevent that.
 
 # Component
 
-Components are pure data classes, they do not have any logic in them other than that for setting/getting its data, and perhaps some helper methods. An example component would be Position, containing only X and Y coordinate values, and an allowed set method would be `Position.setPosition(x,y)`, or even `Position.getDistanceTo(Position)`.
+`Components` are pure data classes, they do not have any logic in them other than that for setting/getting its data, and perhaps some helper methods. An example component would be `Position`, containing only `X` and `Y` coordinate values, and an allowed set method would be `Position.setPosition(x,y)`, or even `Position.getDistanceTo(Position)`.
 
-All components extend the Component class, which the framework relies on to differentiate them from other classes.
+All components extend the `Component` class, which the framework relies on to differentiate them from other classes.
 
 # ComponentMapper
 
-Component mappers provide a fast way to access entities’ components. Although you can retrieve components using the getComponent method of the Entity class, you should NOT do this while processing entities continuously, as using component mappers is a faster way of doing it.
+Component mappers provide a fast way to access entities’ components. Although you can retrieve components using the `getComponent` method of the `Entity` class, you should NOT do this while processing entities continuously, as using component mappers is a faster way of doing it.
 
-An example could be retrieving a Position component from your entity. The first thing you need to do is to declare the mapper in your entity system with the @Mapper annotation:
+An example could be retrieving a `Position` component from your entity. The first thing you need to do is to declare the mapper in your entity system with the @Mapper annotation:
 
 `@Mapper ComponentMapper<Position> positionMapper;`
 
-The @Mapper annotation will assign the correct mapper to the positionMapper at runtime, but this only works for entity system classes.
+The `@Mapper` annotation will assign the correct mapper to the `positionMapper` at runtime, but this only works for entity system classes.
 
-Now, given an Entity e, you can get the desired component using the mapper:
+Now, given an `Entity e`, you can get the desired component using the mapper:
 
 `Position position = positionMapper.get(e);`
 
 At this point, you will be able to access all the component’s attributes at the optimal speed.
-You can retrieve component mappers from the world instance as well:
+
+You can retrieve component mappers from the `world` instance as well:
 
 `ComponentMapper<Position> positionMapper = world.getMapper(Position.class);`
 
@@ -64,7 +66,7 @@ or from the ComponentMapper class directly:
 
 # Managers
 
-Managers sit on the sidelines and help you manage and organize your entities. There are two primary managers that are core to Artemis, they are the EntityManager and ComponentManager. All other managers are add-on or "custom" managers that can be added into your world instance.
+Managers sit on the sidelines and help you manage and organize your entities. There are two primary managers that are core to Artemis, they are the `EntityManager` and `ComponentManager`. All other managers are add-on or "custom" managers that can be added into your world instance.
 
 ## EntityManager
 
@@ -78,9 +80,9 @@ Pending.
 
 The framework comes bundled with a few "custom managers" that must be added into the world for use in your game.
 
-You can create your own managers, that extend the Manager class, and add to the world.
+You can create your own managers, that extend the `Manager` class, and add to the world.
 
-Here's an example of the GroupManager being added into the world:
+Here's an example of the `GroupManager` being added into the world:
 
 `World world = new World();`
 `world.setManager(new GroupManager());`
@@ -96,15 +98,15 @@ You can use GroupManager to group entities in your game. This manager is useful 
 `Entity bullet = world.createEntity();`
 `World.getManager(GroupManager.class).register(bullet, "MONSTERS");`
 
-You can now retrieve an ImmutableBag of all the entities marked as "MONSTERS" using:
+You can now retrieve an `ImmutableBag` of all the entities marked as "MONSTERS" using:
 
 `ImmutableBag<Entity> monsters = world.getManager(GroupManager.class).getEntities("MONSTERS");`
 
-Every entity can be assigned to multiple groups. By the way, keep in mind that in an entity framework the proper way to process entities through systems is by defining Aspects the system will work on, and this should suffice in most cases: groups should not become a way to substitute Aspects.
+Every entity can be assigned to multiple groups. By the way, keep in mind that in an entity framework the proper way to process entities through systems is by defining `Aspects` the system will work on, and this should suffice in most cases: groups should not become a way to substitute Aspects.
 
 ### TagManager
 
-You can use the TagManager to manage entities that, because of their nature, can be labeled with a particular, unique tag (usually a string). A classical example could be the “player” tag: the player is, in many cases, only one, and it could be necessary to retrieve the corresponding entity into systems. TagManager helps you doing this easily. When the entity is created, you have to register it to the TagManager:
+You can use the `TagManager` to manage entities that, because of their nature, can be labeled with a particular, unique tag (usually a string). A classical example could be the “player” tag: the player is, in many cases, only one, and it could be necessary to retrieve the corresponding entity into systems. `TagManager` helps you doing this easily. When the entity is created, you have to register it to the `TagManager`:
 
 `Entity e = world.createEntity();`
 `world.getManager(TagManager.class).register(“PLAYER”, e);`
@@ -113,7 +115,7 @@ You can now access the player entity anywhere:
 
 `Entity player = world.getManager(TagManager.class).getEntity(“PLAYER”);`
 
-It is also possible to unregister the entity from the TagManager:
+It is also possible to unregister the entity from the `TagManager`:
 
 `world.getManager(TagManager.class).unregister(“PLAYER”);`
 
@@ -127,7 +129,7 @@ Pending.
 
 ## Events
 
-All managers implement the EntityObserver interface, which means they receive events like added(), changed(), deleted(), disabled() or enabled(). Adding a manager into the world automatically makes it a listener for those events.
+All managers implement the `EntityObserver` interface, which means they receive events like `added()`, `changed()`, `deleted()`, `disabled()` or `enabled()`. Adding a manager into the world automatically makes it a listener for those events.
 
 # Aspect
 
@@ -175,7 +177,7 @@ These are really the most important aspect of the framework. Entity Systems are 
 
 Each system goes through a certain execution flow, from start to end. You can override methods like `initialize`, `begin`, and `end` to help you execute certain game logic.
 
-`Initialize` is called first and only once, when you do `World.initialize()`. There you can create your ComponentMappers and look up managers or other systems.
+`Initialize` is called first and only once, when you do `World.initialize()`. There you can create your `ComponentMappers` and look up managers or other systems.
 
 `Begin` is called at the beginning of processing of the system, before the entities are processed.
 
@@ -183,19 +185,19 @@ Each system goes through a certain execution flow, from start to end. You can ov
 
 ### Check for processing
 
-If you wish to disable your system for some reason, e.g. if it's a debugging system that is only supposed to display debugging information when enabled, you can override a method called checkProcessing, and make it return false, or true if you wish to enable it again.
+If you wish to disable your system for some reason, e.g. if it's a debugging system that is only supposed to display debugging information when enabled, you can override a method called `checkProcessing()`, and make it return `false`, or `true` if you wish to enable it again.
 
 ### Events
 
-You can override added and removed methods in each system. There you will be notified about entities that were either added into or removed from the system.
+You can override `added()` and `removed()` methods in each system. There you will be notified about entities that were either added into or removed from the system.
 
 ### Inter-system communication
 
-Entities or components do not communicate between themselves, but systems can communicate with other systems. You can retrieve other systems within your system by using the World instance. You can define whatever methods you deem necessery for inter-system communication.
+Entities or components do not communicate between themselves, but systems can communicate with other systems. You can retrieve other systems within your system by using the `World` instance. You can define whatever methods you deem necessary for inter-system communication.
 
 ### EntitySystem implementations
 
-The framework comes with a three types of EntitySystem implementations, and for each of the three an implementation that processes a single entity a time, which is typically what you want to do most of the time.
+The framework comes with a three types of `EntitySystem` implementations, and for each of the three an implementation that processes a single entity a time, which is typically what you want to do most of the time.
 
 ## EntitySystem
 
@@ -223,7 +225,7 @@ The purpose of this class is to allow systems to execute at varying intervals. A
 
 Another example system would be an `AnimationSystem`. You know when you have to animate a certain entity, e.g. in 300 milliseconds. So you can set the system to run in 300 ms. to perform the animation. This will save CPU cycles in some scenarios.
 
-There are three methods you must implement, processDelta(..) means you have to decrement the delta for the specified entity, getRemainingDelay(..) must return the delay that remains for the specified entity, and processExpired(..) will be called when an specified entity expires.
+There are three methods you must implement, `processDelta(..)` means you have to decrement the delta for the specified entity, `getRemainingDelay(..)` must return the delay that remains for the specified entity, and `processExpired(..)` will be called when an specified entity expires.
 
 ## VoidEntitySystem
 
